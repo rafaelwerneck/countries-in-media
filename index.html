@@ -184,8 +184,9 @@
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
 <script>
-  // Endereço do proxy no seu servidor (relativo a esta página).
-  window.PROXY_URL = 'proxy.php';
+  // Endereço do proxy: 'proxy.php' em servidor com PHP; no GitHub Pages, o endereço
+  // do Cloudflare Worker (ex.: 'https://proxy-noticias.SEU-USUARIO.workers.dev/').
+  window.PROXY_URL = 'https://proxy-news.rafaelwerneck25.workers.dev/';
 </script>
 <script src="paises.js"></script>
 <script src="analisador.js"></script>

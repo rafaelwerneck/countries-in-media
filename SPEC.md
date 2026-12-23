@@ -113,6 +113,7 @@ Decisões do dicionário:
 |---|---|---|
 | Portal fora do ar ou que recusa o acesso | mensagem com o código HTTP | FLX-8 |
 | Página sem links de matérias | mensagem que sugere usar o RSS | FLX-8 |
+| Hospedagem que não executa PHP | mensagem que pede outro proxy | FLX-12 |
 | Uma matéria não abre | usa o resumo do feed; sem resumo, pula a matéria | FLX-5 |
 
 ## 7. Proxy
@@ -125,6 +126,8 @@ Decisões do dicionário:
 - Até 20 segundos por página, 5 redirecionamentos e 5 MB. Acima de 5 MB, o conteúdo vem cortado.
 - `$DOMINIOS_PERMITIDOS` restringe os portais aceitos. Vazio, aceita qualquer site público, e terceiros podem usar o proxy.
 - Não há limite de pedidos por visitante.
+
+Em hospedagem sem PHP, `cloudflare-worker.js` substitui o `proxy.php`, com os mesmos limites de tempo, tamanho e redirecionamentos. Diferenças: só atende os sites em `ORIGENS_PERMITIDAS` (um programa fora do navegador consegue forjar a origem) e recusa endereços IP e nomes internos em vez de conferir o IP de cada domínio. Não tem teste automático no projeto.
 
 `servidor-local.ps1` imita o proxy para testes, mas não tem o bloqueio de rede interna, a lista de domínios nem o limite de tamanho. Não deve ser publicado.
 

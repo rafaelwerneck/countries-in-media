@@ -266,6 +266,9 @@
   teste('FLX-11 completa o endereço com https:// e baixa no máximo 20 candidatas', () =>
     comPortal({ [SITE + '/mundo/']: paginaSecao(Array.from({ length: 30 }, (_, i) => i + 1)), [linkMateria(1)]: paginaMateria({ data: horasAtras(1) }) },
       async pedidos => { await analisar('portal.com.br/mundo/'); igual([pedidos[0], pedidos.length], [SITE + '/mundo/', 21]); }));
+  teste('FLX-12 avisa quando a hospedagem não executa o proxy.php', () =>
+    comPortal({ [SITE + '/mundo/']: '<?php\n/* código do proxy */' },
+      () => falha(() => analisar(SITE + '/mundo/'), /não executa PHP/)));
 
   // ---------------------------------------------------------------- mapa (internet)
   teste('MAPA-1 os países do dicionário existem no mapa', async () => {

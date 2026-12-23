@@ -15,6 +15,7 @@ Recebe o endereço de um portal de notícias (de preferência a seção Mundo, o
 | `analisador.js` | encontra as matérias, lê data e texto, detecta os países |
 | `paises.js` | dicionário de países: nomes PT/EN, gentílicos, capitais e expressões a ignorar |
 | `proxy.php` | baixa as páginas dos portais para o navegador (necessário por causa do CORS) |
+| `cloudflare-worker.js` | substitui o `proxy.php` em hospedagem sem PHP, como o GitHub Pages |
 | `servidor-local.ps1` | servidor de teste no Windows, sem instalar nada |
 | `testes/` | testes automáticos; abra `testes/testes.html` pelo servidor |
 | `SPEC.md` | especificação: regras, decisões e limitações |
@@ -31,6 +32,17 @@ Link direto com análise automática:
 `index.html?url=https://g1.globo.com/mundo/&materias=5&dias=2`
 
 Para incorporar em outra página: `<iframe src="/paises-nas-noticias/?url=..." width="100%" height="1400"></iframe>`
+
+### Publicar no GitHub Pages
+
+O GitHub Pages não executa PHP, então o proxy precisa ficar em outro lugar. O `cloudflare-worker.js` faz esse papel:
+
+1. No painel da Cloudflare, crie um Worker, substitua o código dele pelo conteúdo de `cloudflare-worker.js` e publique.
+2. Se o site não estiver em `https://rafaelwerneck.github.io`, ajuste `ORIGENS_PERMITIDAS` no Worker.
+3. Em `index.html`, troque o valor de `window.PROXY_URL` pelo endereço do Worker (`https://....workers.dev/`).
+4. Faça commit e push.
+
+Os testes PRX verificam só o `proxy.php` e falham no GitHub Pages.
 
 ## Testar no computador
 

@@ -16,7 +16,12 @@ const Analisador = (() => {
     }
     const buf = await r.arrayBuffer();
     const tipo = r.headers.get('content-type') || '';
-    return { texto: decodificar(buf, tipo), tipo, url: r.headers.get('x-final-url') || url };
+    const texto = decodificar(buf, tipo);
+    // Hospedagem estática (ex.: GitHub Pages) devolve o código do proxy.php em vez de executá-lo.
+    if (/^\s*<\?php/i.test(texto)) {
+      throw new Error('Esta hospedagem não executa PHP, então o proxy.php não funciona. Configure outro proxy em window.PROXY_URL (veja "Publicar no GitHub Pages" no README).');
+    }
+    return { texto, tipo, url: r.headers.get('x-final-url') || url };
   }
 
   // Respeita o charset do cabeçalho, do <meta> ou da declaração XML (portais antigos usam ISO-8859-1).
