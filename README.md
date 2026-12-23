@@ -52,8 +52,8 @@ Os testes PRX verificam só o `proxy.php` e falham no GitHub Pages.
 
 As duas são publicadas juntas, no mesmo repositório:
 
-- Português: https://rafaelwerneck.github.io/countries-in-midia/
-- Inglês: https://rafaelwerneck.github.io/countries-in-midia/en/
+- Português: https://rafaelwerneck.github.io/countries-in-media/
+- Inglês: https://rafaelwerneck.github.io/countries-in-media/en/
 
 A versão em inglês traduz a interface e sugere portais em inglês. A detecção é a mesma nas duas: reconhece nomes, gentílicos e as principais capitais em português e em inglês. Ao mudar um texto fixo, altere `index.html` e `en/index.html`; as mensagens ficam em `textos.js`.
 
