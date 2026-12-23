@@ -109,3 +109,7 @@ tr.pais:hover td, tr.pais.sel td { background: var(--surface-2); }
 .trecho { font-size: 13px; color: var(--text-secondary); margin-top: 8px; border-left: 3px solid var(--accent); padding-left: 10px; }
 .trecho mark { background: var(--mark); color: var(--text-primary); border-radius: 3px; padding: 0 2px; }
 .vazio { color: var(--text-secondary); font-size: 14px; }
+
+.rodape { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; color: var(--text-secondary); text-align: center; }
+.rodape a { color: var(--accent); text-decoration: none; }
+.rodape a:hover { text-decoration: underline; }
