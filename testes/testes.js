@@ -68,7 +68,7 @@
   });
   teste('DIC-2 nenhum nome pertence a dois países nem está na lista de ignorados', () => {
     const dono = new Map(), conflitos = [];
-    PAISES.forEach(p => p.nomes.forEach(n => {
+    PAISES.forEach(p => [...p.nomes, ...p.gentEn].forEach(n => {
       if (dono.has(n) && dono.get(n) !== p.pt) conflitos.push(n);
       if (IGNORAR_NOMES.includes(n)) conflitos.push(n);
       dono.set(n, p.pt);
@@ -119,6 +119,17 @@
     igual(paisesEm('Protesto na Cidade do México'), 'México:1');
     igual(paisesEm('Protesto na Cidade do México', { capitais: false }), '');
   });
+  teste('DET-12 reconhece gentílicos em inglês, só com maiúscula', () => {
+    igual(paisesEm('Russian and South Korean officials met Spaniards'), 'Coreia do Sul:1, Espanha:1, Rússia:1');
+    igual(paisesEm('They polish the table; Polish voters'), 'Polônia:1');
+    igual(paisesEm('Russian troops in China', { gentilicos: false }), 'China:1');
+  });
+  teste('DET-13 reconhece US, UK e Northern Ireland, mas não US$', () => {
+    igual(paisesEm('US and UK leaders in Northern Ireland'), 'Estados Unidos:1, Reino Unido:2');
+    igual(paisesEm('Custou US$ 10 ou US$10'), '');
+  });
+  teste('DET-14 ignora expressões em inglês que não falam do país', () =>
+    igual(paisesEm('Latin American and African-American, French Polynesia, US Open, Spanish-speaking'), ''));
   teste('DET-11 o trecho marca a primeira menção', () => {
     const [a] = Analisador.montarDetector()('Hoje o Japão assinou; o Japão celebra.').values();
     igual(a.trecho, 'Hoje o ⟦Japão⟧ assinou; o Japão celebra.');
@@ -269,6 +280,19 @@
   teste('FLX-12 avisa quando a hospedagem não executa o proxy.php', () =>
     comPortal({ [SITE + '/mundo/']: '<?php\n/* código do proxy */' },
       () => falha(() => analisar(SITE + '/mundo/'), /não executa PHP/)));
+
+  // ---------------------------------------------------------------- idiomas
+  teste('IDI-1 português e inglês têm os mesmos textos', () =>
+    igual(Object.keys(TEXTOS.en), Object.keys(TEXTOS.pt)));
+  teste('IDI-2 os nomes em inglês não são abreviados nem se repetem', () => {
+    const nomes = PAISES.map(p => nomePais(p, 'en'));
+    igual(nomes.filter(n => n.includes('.')), []);
+    igual(new Set(nomes).size, PAISES.length);
+  });
+  teste('IDI-3 as duas páginas têm os mesmos elementos', async () => {
+    const ids = async u => [...new DOMParser().parseFromString(await (await fetch(u)).text(), 'text/html').querySelectorAll('[id]')].map(e => e.id);
+    igual(await ids('../en/index.html'), await ids('../index.html'));
+  });
 
   // ---------------------------------------------------------------- mapa (internet)
   teste('MAPA-1 os países do dicionário existem no mapa', async () => {

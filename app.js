@@ -2,6 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id);
   const MAPA_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json';
+  const RAIZ = document.currentScript.src;   // endereços relativos valem a partir daqui, não de en/
   let mundo = null;          // GeoJSON dos países
   let resultado = null;      // último resultado
   let selecionado = null;    // idx do país em foco
@@ -9,7 +10,7 @@
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const css = v => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(v).trim();
-  const fmtData = d => d ? d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'data não informada';
+  const fmtData = d => d ? T.data(d) : T.semDataInformada;
 
   // ------------------------------------------------------------ escala de cor
   function corPara(n, max) {
@@ -21,7 +22,7 @@
 
   function desenharLegenda(max) {
     const valores = max <= 6 ? d3.range(1, max + 1) : [...new Set([1, Math.round(max / 3), Math.round(2 * max / 3), max])];
-    $('legenda').innerHTML = '<span>Matérias que citam o país:</span>' +
+    $('legenda').innerHTML = `<span>${T.legenda}</span>` +
       valores.map(v => `<span class="sw" style="background:${corPara(v, max)}"></span><span>${v}</span>`).join('');
   }
 
@@ -87,7 +88,7 @@
 
   function mostrarDica(ev, r) {
     const tip = $('tip');
-    tip.innerHTML = `<b>${esc(r.pais.pt)}</b>${r.nMaterias} de ${resultado.materias.length} matéria(s)<br><span class="s">${r.mencoes} menção(ões)</span>`;
+    tip.innerHTML = `<b>${esc(nomePais(r.pais))}</b>${T.dicaMaterias(r.nMaterias, resultado.materias.length)}<br><span class="s">${T.dicaMencoes(r.mencoes)}</span>`;
     tip.style.display = 'block';
     const x = Math.min(ev.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
     tip.style.left = x + 'px';
@@ -100,10 +101,10 @@
     const max = resultado.ranking.length ? resultado.ranking[0].nMaterias : 1;
     $('tabela').innerHTML = resultado.ranking.length ? resultado.ranking.map(r => `
       <tr class="pais${r.idx === selecionado ? ' sel' : ''}" data-idx="${r.idx}">
-        <td><span class="sw-mini" style="background:${corPara(r.nMaterias, max)}"></span>${esc(r.pais.pt)}
-          ${r.noMapa === false ? '<span class="fora">(sem forma no mapa)</span>' : ''}</td>
+        <td><span class="sw-mini" style="background:${corPara(r.nMaterias, max)}"></span>${esc(nomePais(r.pais))}
+          ${r.noMapa === false ? `<span class="fora">${T.semForma}</span>` : ''}</td>
         <td class="n">${r.nMaterias}</td><td class="n">${r.mencoes}</td>
-      </tr>`).join('') : '<tr><td colspan="3" class="vazio">Nenhum país encontrado.</td></tr>';
+      </tr>`).join('') : `<tr><td colspan="3" class="vazio">${T.nenhumPais}</td></tr>`;
     $('tabela').querySelectorAll('tr.pais').forEach(tr => tr.onclick = () => selecionar(+tr.dataset.idx));
   }
 
@@ -112,16 +113,16 @@
     const lista = resultado.materias.map((m, i) => ({ m, i }))
       .filter(({ i }) => !reg || reg.materias.some(x => x.i === i));
     $('filtro').style.display = reg ? 'flex' : 'none';
-    if (reg) $('filtroTexto').innerHTML = `Matérias que citam <b>${esc(reg.pais.pt)}</b> (${reg.nMaterias})`;
+    if (reg) $('filtroTexto').innerHTML = T.filtro(`<b>${esc(nomePais(reg.pais))}</b>`, reg.nMaterias);
 
     $('materias').innerHTML = lista.map(({ m, i }) => {
-      const chips = m.paises.map(p => `<span class="chip${p.idx === selecionado ? ' sel' : ''}" data-idx="${p.idx}">${esc(PAISES[p.idx].pt)}<span class="c">${p.mencoes}</span></span>`).join('');
+      const chips = m.paises.map(p => `<span class="chip${p.idx === selecionado ? ' sel' : ''}" data-idx="${p.idx}">${esc(nomePais(PAISES[p.idx]))}<span class="c">${p.mencoes}</span></span>`).join('');
       const t = reg && reg.materias.find(x => x.i === i);
       const trecho = t ? `<div class="trecho">${esc(t.trecho).replace('⟦', '<mark>').replace('⟧', '</mark>')}</div>` : '';
       return `<div class="materia">
         <div class="data">${fmtData(m.data)}</div>
         <a class="titulo" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.titulo || m.url)}</a>
-        <div class="chips">${chips || '<span class="vazio">Nenhum país citado</span>'}</div>${trecho}
+        <div class="chips">${chips || `<span class="vazio">${T.nenhumCitado}</span>`}</div>${trecho}
       </div>`;
     }).join('');
     $('materias').querySelectorAll('.chip').forEach(c => c.onclick = () => selecionar(+c.dataset.idx));
@@ -143,9 +144,9 @@
     $('aviso').textContent = res.aviso || '';
     const host = new URL(res.url).hostname.replace(/^www\d?\./, '');
     $('resumo').innerHTML = `
-      <div><div class="num">${res.ranking.length}</div><div class="rot">países citados</div></div>
-      <div><div class="num">${res.materias.length}</div><div class="rot">matérias analisadas</div></div>
-      <div><div class="num">${res.ranking.reduce((s, r) => s + r.mencoes, 0)}</div><div class="rot">menções no total</div></div>
+      <div><div class="num">${res.ranking.length}</div><div class="rot">${T.rotPaises}</div></div>
+      <div><div class="num">${res.materias.length}</div><div class="rot">${T.rotMaterias}</div></div>
+      <div><div class="num">${res.ranking.reduce((s, r) => s + r.mencoes, 0)}</div><div class="rot">${T.rotMencoes}</div></div>
       <div class="fonte">${esc(host)} · ${esc(res.origem)} · ${fmtData(res.quando)}</div>`;
     desenharTabela();
     desenharMaterias();
@@ -157,20 +158,20 @@
     $('logBox').hidden = false;
     $('log').textContent += msg + '\n';
     $('log').scrollTop = 1e9;
-    $('logResumo').textContent = 'Progresso: ' + msg.slice(0, 90);
+    $('logResumo').textContent = T.progresso + msg.slice(0, 90);
   }
 
   async function executar() {
     const url = $('url').value.trim();
     if (!url) return;
     $('botao').disabled = true;
-    $('botao').textContent = 'Analisando…';
+    $('botao').textContent = T.analisando;
     $('erro').hidden = true;
     $('log').textContent = '';
     try {
       const [res] = await Promise.all([
         Analisador.analisar(url, {
-          proxy: window.PROXY_URL || 'proxy.php',
+          proxy: new URL(window.PROXY_URL || 'proxy.php', RAIZ).href,
           maxMaterias: Math.max(1, +$('max').value || 5),
           dias: Math.max(1, +$('dias').value || 2),
           gentilicos: $('gent').checked,
@@ -179,7 +180,7 @@
         }, log),
         carregarMundo()
       ]);
-      log(`Pronto: ${res.ranking.length} país(es) em ${res.materias.length} matéria(s).`);
+      log(T.pronto(res.ranking.length, res.materias.length));
       mostrar(res);
       const q = new URLSearchParams({ url, materias: $('max').value, dias: $('dias').value });
       history.replaceState(null, '', '?' + q);
@@ -189,12 +190,14 @@
       $('erro').textContent = e.message;
     } finally {
       $('botao').disabled = false;
-      $('botao').textContent = 'Analisar';
+      $('botao').textContent = T.analisar;
     }
   }
 
   $('form').addEventListener('submit', ev => { ev.preventDefault(); executar(); });
   document.querySelectorAll('.exemplos a').forEach(a => a.onclick = () => { $('url').value = a.dataset.url; executar(); });
+  // Ao trocar de idioma, leva a busca atual junto.
+  $('idioma').addEventListener('click', ev => { ev.currentTarget.search = location.search; });
   $('contorno').onchange = desenharMapa;
   $('limpar').onclick = () => selecionar(selecionado);
   let redim;

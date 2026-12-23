@@ -12,14 +12,15 @@ const Analisador = (() => {
     if (!r.ok) {
       let msg = '';
       try { msg = (await r.text()).slice(0, 200); } catch (e) { /* ignora */ }
-      throw new Error(`HTTP ${r.status} ao baixar ${url}${msg ? ' — ' + msg : ''}`);
+      for (const [de, para] of Object.entries(T.proxy)) msg = msg.replace(de, para);
+      throw new Error(T.erroHttp(r.status, url) + (msg ? ' — ' + msg : ''));
     }
     const buf = await r.arrayBuffer();
     const tipo = r.headers.get('content-type') || '';
     const texto = decodificar(buf, tipo);
     // Hospedagem estática (ex.: GitHub Pages) devolve o código do proxy.php em vez de executá-lo.
     if (/^\s*<\?php/i.test(texto)) {
-      throw new Error('Esta hospedagem não executa PHP, então o proxy.php não funciona. Configure outro proxy em window.PROXY_URL (veja "Publicar no GitHub Pages" no README).');
+      throw new Error(T.erroSemPhp);
     }
     return { texto, tipo, url: r.headers.get('x-final-url') || url };
   }
@@ -71,7 +72,7 @@ const Analisador = (() => {
 
   function lerFeed(texto, base) {
     const doc = new DOMParser().parseFromString(texto, 'text/xml');
-    if (doc.querySelector('parsererror')) throw new Error('Feed RSS/Atom inválido');
+    if (doc.querySelector('parsererror')) throw new Error(T.erroFeed);
     const filho = (el, ...nomes) => {
       for (const n of nomes) {
         const e = el.getElementsByTagName(n)[0];
@@ -234,13 +235,18 @@ const Analisador = (() => {
   }
   const escapar = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const LIMITE_ANTES = '(?<![\\p{L}\\p{N}])';
-  const LIMITE_DEPOIS = '(?![\\p{L}\\p{N}])';
+  const LIMITE_DEPOIS = '(?![\\p{L}\\p{N}$])';   // o $ evita contar "US$ 10" como US
 
   function montarDetector({ gentilicos = true, capitais = true } = {}) {
     const nomes = [];   // [texto, idx]
     PAISES.forEach((p, i) => p.nomes.forEach(n => {
       // Capital desligada é ignorada, não omitida: "Cidade do México" não pode virar "México".
       nomes.push([n, !capitais && CAPITAIS.has(n) ? -1 : i]);
+    }));
+    // Gentílicos em inglês diferenciam maiúsculas, por isso entram junto com os nomes.
+    if (gentilicos) PAISES.forEach((p, i) => p.gentEn.forEach(g => {
+      nomes.push([g.replace('*s', ''), i]);
+      if (g.endsWith('*s')) nomes.push([g.replace('*s', 's'), i]);
     }));
     IGNORAR_NOMES.forEach(n => nomes.push([n, -1]));
     nomes.sort((a, b) => b[0].length - a[0].length);
@@ -288,7 +294,7 @@ const Analisador = (() => {
     let url = urlEntrada.trim();
     if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
 
-    log(`Baixando ${url}`);
+    log(T.baixando(url));
     const pagina = await baixar(url, proxy);
     let materias = [];
     let origem = '';
@@ -308,31 +314,31 @@ const Analisador = (() => {
 
     if (pareceFeed(pagina.texto, pagina.tipo)) {
       materias = await tentarFeed(pagina.texto, pagina.url, null);
-      origem = 'feed RSS informado';
+      origem = T.origemFeedInformado;
     } else {
       const secao = linksDeMaterias(pagina.texto, pagina.url);
       for (const f of secao.feeds.slice(0, 3)) {
         try {
-          log(`Encontrei um feed RSS: ${f}`);
+          log(T.feedEncontrado(f));
           const fd = await baixar(f, proxy);
           const itens = await tentarFeed(fd.texto, fd.url, secao.caminhoSecao);
-          if (itens && itens.length) { materias = itens; origem = 'feed RSS da seção'; break; }
-          log('O feed não corresponde à seção; vou ler os links da página.');
-        } catch (e) { log('Feed ignorado: ' + e.message); }
+          if (itens && itens.length) { materias = itens; origem = T.origemFeedSecao; break; }
+          log(T.feedOutraSecao);
+        } catch (e) { log(T.feedIgnorado(e.message)); }
       }
       if (!materias.length) {
         const cands = secao.links.slice(0, Math.max(15, maxMaterias * 4));
-        if (!cands.length) throw new Error('Não encontrei links de matérias nesta página. Tente o endereço do feed RSS da seção.');
-        log(`${secao.links.length} links de matérias encontrados; verificando datas de ${cands.length}…`);
+        if (!cands.length) throw new Error(T.erroSemLinks);
+        log(T.linksEncontrados(secao.links.length, cands.length));
         materias = cands.map(c => ({ url: c.url, titulo: c.titulo, data: dataNaUrl(c.url) }));
-        origem = 'links da página';
+        origem = T.origemLinks;
       }
     }
 
     // Baixa as matérias (para obter data e texto completo)
     let feitos = 0;
     const recentes = materias.filter(dentroDaJanela);
-    const precisaBaixar = origem === 'links da página' ? materias
+    const precisaBaixar = origem === T.origemLinks ? materias
       : ordenar(recentes.length ? recentes : materias).slice(0, maxMaterias);
     const lidas = await emParalelo(precisaBaixar, 4, async m => {
       try {
@@ -343,11 +349,11 @@ const Analisador = (() => {
           ...m, ...lida,
           titulo: lida.titulo || m.titulo,
           resumo: lida.resumo || m.resumo || '',
-          data: origem === 'links da página' ? (lida.data || m.data) : (m.data || lida.data),
+          data: origem === T.origemLinks ? (lida.data || m.data) : (m.data || lida.data),
           corpo: lida.corpo || m.resumo || ''
         };
       } catch (e) {
-        log(`(${++feitos}/${precisaBaixar.length}) Falhou: ${m.url} — ${e.message}`);
+        log(`(${++feitos}/${precisaBaixar.length}) ${T.falhou(m.url, e.message)}`);
         return m.resumo ? { ...m, corpo: m.resumo } : null;
       }
     });
@@ -359,13 +365,13 @@ const Analisador = (() => {
       const semData = validas.filter(m => !m.data);
       if (semData.length) {
         escolhidas = semData.slice(0, maxMaterias);
-        aviso = 'O portal não informa a data das matérias; usei as primeiras da página.';
+        aviso = T.avisoSemData;
       } else if (validas.length) {
-        aviso = `Nenhuma matéria dos últimos ${dias} dia(s). Mostrando as mais recentes encontradas.`;
+        aviso = T.avisoForaDaJanela(dias);
         escolhidas = ordenar(validas).slice(0, maxMaterias);
       }
     }
-    if (!escolhidas.length) throw new Error('Não consegui ler nenhuma matéria.');
+    if (!escolhidas.length) throw new Error(T.erroNadaLido);
 
     // Tira o nome do portal do fim dos títulos ("... | G1", "... - BBC News Brasil").
     const SUFIXO = /\s+[|\-–—:]\s+([^|\-–—]{2,45})$/;
@@ -403,7 +409,7 @@ const Analisador = (() => {
     });
 
     const ranking = [...paises.entries()].map(([idx, r]) => ({ idx, ...r, nMaterias: r.materias.length }))
-      .sort((a, b) => b.nMaterias - a.nMaterias || b.mencoes - a.mencoes || a.pais.pt.localeCompare(b.pais.pt));
+      .sort((a, b) => b.nMaterias - a.nMaterias || b.mencoes - a.mencoes || nomePais(a.pais).localeCompare(nomePais(b.pais), IDIOMA));
 
     return { url, origem, aviso, materias: escolhidas, ranking, quando: new Date(), dias, maxMaterias };
   }

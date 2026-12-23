@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Countries in the News</title>
+<link rel="alternate" hreflang="pt-BR" href="https://rafaelwerneck.github.io/countries-in-midia/">
+<link rel="alternate" hreflang="en" href="https://rafaelwerneck.github.io/countries-in-midia/en/">
+<link rel="stylesheet" href="../estilo.css">
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <a class="idioma" id="idioma" href="../" hreflang="pt-BR" lang="pt-BR">Português</a>
+  <h1>Countries in the News</h1>
+  <p class="sub">Enter the address of a news site (ideally its World section or that section's RSS feed). The app reads the latest articles and shows which countries they mention.</p>
+
+  <form class="card" id="form">
+    <div class="linha">
+      <label class="campo url">News site or RSS feed address
+        <input type="url" id="url" required placeholder="https://www.theguardian.com/world">
+      </label>
+      <label class="campo">Articles
+        <input type="number" id="max" min="1" max="30" value="5">
+      </label>
+      <label class="campo">Last days
+        <input type="number" id="dias" min="1" max="30" value="2">
+      </label>
+      <button id="botao" type="submit">Analyze</button>
+    </div>
+    <div class="opcoes">
+      <label><input type="checkbox" id="gent" checked> Count nationality words (Russian, Chinese…)</label>
+      <label><input type="checkbox" id="cap" checked> Count capitals and institutions (Kremlin, London…)</label>
+      <label><input type="checkbox" id="titulo"> Title and summary only</label>
+    </div>
+    <div class="exemplos">Examples:
+      <a data-url="https://feeds.bbci.co.uk/news/world/rss.xml">BBC News World (RSS)</a>
+      <a data-url="https://www.theguardian.com/world">The Guardian World</a>
+      <a data-url="https://feeds.npr.org/1004/rss.xml">NPR World (RSS)</a>
+    </div>
+    <div id="erro" class="erro" hidden></div>
+    <details class="log" id="logBox" hidden><summary id="logResumo">Progress</summary><pre id="log"></pre></details>
+  </form>
+
+  <section id="resultado">
+    <div id="aviso" class="aviso" hidden></div>
+    <div class="resumo" id="resumo"></div>
+
+    <div class="card mapa-card">
+      <div class="mapa-topo">
+        <div class="legenda" id="legenda"></div>
+        <label class="opcoes"><input type="checkbox" id="contorno" checked> Show other countries in gray</label>
+      </div>
+      <svg id="mapa" role="img" aria-label="World map of the countries mentioned"></svg>
+      <div class="dica">Hover over a country to see its numbers; click to see the articles. Scroll to zoom and drag to move.</div>
+    </div>
+
+    <div class="colunas">
+      <div class="card">
+        <h2>Countries mentioned</h2>
+        <table>
+          <thead><tr><th>Country</th><th class="n">Articles</th><th class="n">Mentions</th></tr></thead>
+          <tbody id="tabela"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Articles analyzed</h2>
+        <div class="filtro" id="filtro"><span id="filtroTexto"></span><button type="button" id="limpar">Show all</button></div>
+        <div id="materias"></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="tip" id="tip"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
+<script src="../config.js"></script>
+<script src="../textos.js"></script>
+<script src="../paises.js"></script>
+<script src="../analisador.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

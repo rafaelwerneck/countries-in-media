@@ -68,7 +68,7 @@ try {
         Write-Host ("proxy  " + $req.QueryString['url'])
         Invoke-Proxy $req $res
       } else {
-        if ($caminho -eq '/') { $caminho = '/index.html' }
+        if ($caminho.EndsWith('/')) { $caminho += 'index.html' }
         $arquivo = [IO.Path]::GetFullPath((Join-Path $raiz $caminho.TrimStart('/')))
         if ($arquivo.StartsWith($raiz) -and (Test-Path $arquivo -PathType Leaf)) {
           $ext = [IO.Path]::GetExtension($arquivo).ToLower()

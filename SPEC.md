@@ -26,7 +26,7 @@ Fora do escopo: guardar histórico, comparar portais entre si, avaliar o tom das
 ## 3. Arquitetura
 
 ```
-navegador: index.html + app.js (tela) → analisador.js (coleta e detecção) + paises.js (dicionário)
+navegador: index.html ou en/index.html + app.js (tela) → analisador.js (coleta e detecção) + paises.js (dicionário)
                                            │
                                            ▼
 servidor:                              proxy.php → portal de notícias
@@ -85,12 +85,14 @@ A busca é por palavras inteiras, sem interpretar o contexto. [DET-3]
 | O nome mais longo vence | "Sudão do Sul" não conta para Sudão | DET-4 |
 | Gentílicos em gênero e número (opcional) | "russos", "chinesa" | DET-5, DET-6 |
 | Capitais e instituições (opcional) | "Kremlin" = Rússia, "Cidade do México" = México | DET-7, DET-10 |
-| Expressões ignoradas | "Novo México", "Paris Hilton", "CNN Brasil" | DET-8 |
+| Expressões ignoradas | "Novo México", "Paris Hilton", "Latin American" | DET-8, DET-14 |
 | Palavras ambíguas ficam de fora | "checa" (verbo) não é Tchéquia | DET-9 |
 
 Decisões do dicionário:
 
-- Nomes em português (Brasil e Portugal) e em inglês. Gentílicos só em português.
+- Nomes em português (Brasil e Portugal) e em inglês. Gentílicos em português e em inglês; os em inglês só contam com inicial maiúscula ("Polish", não "polish"). [DET-12]
+- "US" e "UK" contam; "US$" não. [DET-13]
+- Em inglês, "Jordan", "Georgia" e "Chad" não contam, por serem também nome de pessoa ou estado americano (os gentílicos contam). "English" e "Korean" sozinhos também não. "Spanish" e "Portuguese" contam, exceto em "-speaking" e "-language".
 - Têm entrada própria: Palestina (inclui Gaza e Cisjordânia), Taiwan, Kosovo, Hong Kong, Groenlândia e Porto Rico.
 - Inglaterra, Escócia, País de Gales e Irlanda do Norte contam como Reino Unido.
 - "Congo" sozinho conta como República do Congo. A República Democrática do Congo precisa do nome completo, "RD Congo", "RDC" ou do gentílico "congolês".
@@ -106,6 +108,7 @@ Decisões do dicionário:
 - **Seleção:** clicar num país (mapa, tabela ou etiqueta) filtra as matérias e mostra o trecho da primeira menção. Clicar de novo desfaz. [DET-11 cobre o trecho]
 - **Sem forma no mapa:** Tuvalu aparece só na tabela, com a indicação "(sem forma no mapa)". [MAPA-1]
 - **Tema:** claro ou escuro, conforme o sistema.
+- **Idioma:** português em `/` e inglês em `/en/`, com um link que troca de versão e mantém a busca. Mudam a interface e os exemplos; a coleta e a detecção são iguais. [IDI-1 a IDI-3]
 
 ### Erros
 
