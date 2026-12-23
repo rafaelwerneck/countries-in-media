@@ -79,12 +79,12 @@
   #mapa .esfera { fill: none; stroke: var(--line); }
   #mapa .ponto { stroke: var(--surface-1); stroke-width: 2; cursor: pointer; }
   .tip {
-    position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
-    border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px;
+    position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px;
     box-shadow: 0 4px 16px rgba(0,0,0,.12); display: none; z-index: 10; max-width: 260px;
   }
   .tip b { display: block; margin-bottom: 2px; }
-  .tip .s { color: var(--text-secondary); }
+  .tip .s { opacity: .8; }
   .dica { font-size: 12px; color: var(--text-secondary); padding: 0 8px; }
 
   .colunas { display: grid; grid-template-columns: minmax(260px, 360px) 1fr; gap: 16px; margin-top: 16px; align-items: start; }
@@ -178,8 +178,8 @@
     </div>
   </section>
 </div>
-</div>
 <div class="tip" id="tip"></div>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
